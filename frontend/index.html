@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advertising Intelligence</title>
+  <meta name="description" content="Advertising performance analytics on 16.47M Criteo impressions: attribution KPIs, data quality controls, and bidding recommendations." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/">Advertising <span>Intelligence</span></a>
+      <nav class="nav">
+        <a href="/" class="active">Overview</a>
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/architecture.html">Architecture</a>
+        <a href="/results.html">Results</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">BST-CS4BD-08 &middot; Big Data &amp; Business Intelligence</p>
+        <h1>Advertising performance, measured with evidence.</h1>
+        <p class="lead">A production-style analytics system built on 16.47M Criteo ad impressions. It ingests raw logs, validates quality, models attribution in a star schema, and surfaces budget and bidding decisions through a live dashboard.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/dashboard.html">Open dashboard</a>
+          <a class="btn btn-ghost" href="/architecture.html">View architecture</a>
+          <a class="btn btn-ghost" href="/results.html">View results</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Impressions</div>
+          <div class="stat-value">16.47M</div>
+          <div class="stat-note">Criteo Attribution Modeling dataset</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Campaigns</div>
+          <div class="stat-value">675</div>
+          <div class="stat-note">Across 6,142,256 users</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Data quality</div>
+          <div class="stat-value">99.94%</div>
+          <div class="stat-note">Row coverage; 0 quarantined rows</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Model (ROC-AUC)</div>
+          <div class="stat-value">0.874</div>
+          <div class="stat-note">Out-of-time LightGBM, no leakage</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Business context</h2>
+          <p>Built around a concrete marketing decision: where to spend, and which impressions to prioritize.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Stakeholder</h3>
+            <p>Performance Marketing / Growth Lead responsible for campaign budget allocation, channel mix, and bidding efficiency.</p>
+          </div>
+          <div class="detail">
+            <h3>Problem</h3>
+            <p>Ad logs are high-volume and conversion paths are multi-touch. Spreadsheet reporting does not scale to 16.5M rows, and last-click reporting can misattribute channel value.</p>
+          </div>
+          <div class="detail">
+            <h3>Decision</h3>
+            <p>Identify campaigns with inefficient CPA and prioritize impressions with higher expected conversion value before bidding.</p>
+          </div>
+          <div class="detail">
+            <h3>Outcome</h3>
+            <p>A live dashboard backed by validated Gold data, showing attribution, quality evidence, and model-based recommendations for action.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Project walkthrough</h2>
+          <p>Start with live metrics, then review system design and measured outcomes.</p>
+        </div>
+        <div class="link-grid">
+          <a class="link-card" href="/dashboard.html">
+            <div class="kicker">01 &middot; Dashboard</div>
+            <h3>Live performance</h3>
+            <p>Filter by vertical, channel, and region. Review KPI movement, attribution by channel, and campaign recommendations.</p>
+            <div class="arrow">Open dashboard &rarr;</div>
+          </a>
+          <a class="link-card" href="/architecture.html">
+            <div class="kicker">02 &middot; Architecture</div>
+            <h3>System design</h3>
+            <p>Bronze/Silver/Gold pipeline, quality controls, star schema, API contract, and cloud deployment.</p>
+            <div class="arrow">View architecture &rarr;</div>
+          </a>
+          <a class="link-card" href="/results.html">
+            <div class="kicker">03 &middot; Results</div>
+            <h3>Evidence</h3>
+            <p>Data quality, benchmark, attribution comparison, model impact, and governance controls.</p>
+            <div class="arrow">View results &rarr;</div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap meta">
+      <p>Abhinay Sambherao &middot; 100008187 &middot; BST-CS4BD-08 &middot; <span id="apiStatus">API: checking&hellip;</span> &middot; <span id="dataFreshness">Data: Gold serving layer</span></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Abhinay Sambherao &middot; 100008187</span>
+      <span>PostgreSQL (RDS) &middot; FastAPI (Lambda) &middot; Netlify</span>
+    </div>
+  </footer>
+  <script src="/assets/config.js"></script>
+  <script>
+    (async () => {
+      const el = document.getElementById('apiStatus');
+      const base = (window.API_BASE || '').replace(/\/$/,'');
+      try {
+        const r = await fetch(base + '/api/health');
+        const j = await r.json();
+        el.textContent = j.ok ? 'API: connected (' + j.db_mode + ')' : 'API: unavailable';
+        const f = document.getElementById('dataFreshness');
+        if (f && j.ok) f.textContent = 'Data: gold rows ' + Number(j.gold_rows||0).toLocaleString('en-US');
+      } catch(e) { el.textContent = 'API: not connected'; }
+    })();
+  </script>
+</body>
+</html>

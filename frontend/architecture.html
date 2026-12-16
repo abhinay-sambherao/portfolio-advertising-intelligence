@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Architecture | Advertising Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/">Advertising <span>Intelligence</span></a>
+            <nav class="nav">
+        <a href="/" >Overview</a>
+        <a href="/dashboard.html" >Dashboard</a>
+        <a href="/architecture.html" class="active">Architecture</a>
+        <a href="/results.html" >Results</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-title">
+      <div class="wrap">
+        <p class="eyebrow">System design</p>
+        <h1>Pipeline and data model</h1>
+        <p>How 16.47M raw ad impressions move from ingestion to validated Gold tables, then to the API and dashboard used in the live demo.</p>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Workflow</h2>
+          <p>End-to-end flow from raw ingestion to decision-ready dashboard.</p>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Step</th><th>Action</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr><td>1. Ingest</td><td>Read impression log (TSV.GZ), campaign metadata (JSONL), and placement taxonomy (CSV).</td><td>Bronze raw sources preserved.</td></tr>
+                <tr><td>2. Validate</td><td>Type checks, quarantine rules, composite-key dedupe, join-coverage audit.</td><td>Silver clean tables + quality report.</td></tr>
+                <tr><td>3. Model</td><td>Build dimensions/KPIs, compute attribution models, train and evaluate bidding model (out-of-time).</td><td>Gold star schema + ML outputs.</td></tr>
+                <tr><td>4. Serve</td><td>Load Gold to PostgreSQL (RDS), expose read-only endpoints via FastAPI on Lambda.</td><td>Cloud API for the frontend.</td></tr>
+                <tr><td>5. Present</td><td>Dashboard filters KPIs/attribution/recommendations; Results page shows evidence and impact.</td><td>Actionable business decision.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Medallion pipeline</h2>
+          <p>Each layer has a single responsibility. Raw inputs are kept immutable; serving reads only from Gold.</p>
+        </div>
+        <div class="flow">
+          <div class="node"><b>Bronze</b><small>Raw ingestion: <code>impressions.tsv.gz</code>, <code>campaign_metadata.jsonl</code>, <code>placement_taxonomy.csv</code>.</small></div>
+          <div class="node"><b>Silver</b><small>Validation, type casting, dedupe, quarantine. Stored as ZSTD Parquet.</small></div>
+          <div class="node"><b>Gold</b><small>Star schema, attribution KPIs (SUM/SUM), and model outputs.</small></div>
+          <div class="node accent"><b>Serving store</b><small>PostgreSQL (RDS) in AWS. Gold tables loaded for API queries.</small></div>
+          <div class="node"><b>FastAPI</b><small>Read-only <code>/api/*</code> endpoints for metrics, filters, and model results.</small></div>
+          <div class="node"><b>Frontend</b><small>Static pages on Netlify calling the API.</small></div>
+        </div>
+
+        <div class="detail-grid" style="margin-top:24px">
+          <div class="detail">
+            <h3>Why Bronze / Silver / Gold?</h3>
+            <p>It separates concerns: Bronze preserves source truth, Silver enforces quality (and quarantines bad rows instead of silently dropping them), Gold exposes business-ready tables. This makes reruns safe and issues auditable.</p>
+          </div>
+          <div class="detail">
+            <h3>Why PostgreSQL for serving?</h3>
+            <p>Gold tables are loaded into PostgreSQL (RDS) so the cloud API can serve filtered KPIs reliably. The same schema can be produced locally during pipeline development.</p>
+          </div>
+          <div class="detail">
+            <h3>Why FastAPI?</h3>
+            <p>The dashboard should not scan raw 16.5M rows in the browser. FastAPI runs SQL against Gold aggregates and returns small JSON responses. On AWS it runs as a Lambda behind API Gateway.</p>
+          </div>
+          <div class="detail">
+            <h3>Why Netlify for the frontend?</h3>
+            <p>The UI is static (HTML/CSS/JS). Netlify serves it over HTTPS and injects <code>API_BASE_URL</code> at build time, keeping the frontend decoupled from the backend.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Gold data model</h2>
+          <p>Star schema used by the API. Facts contain additive measures; dimensions provide filter context.</p>
+        </div>
+        <div class="schema">
+          <div class="sbox dim"><b>gold.dim_campaign</b><small>campaign_key (PK), campaign_id (NK), vertical, channel, region, objective, target_cpa, tier</small></div>
+          <div class="sbox dim"><b>gold.dim_time</b><small>date_key / day_index (PK), week_index, day_of_week, is_weekend</small></div>
+          <div class="sbox fact"><b>gold.kpi_daily_performance</b><small>day, vertical, channel, region, placement_group &mdash; impressions, clicks, conversions, attributed_conversions, total_cost</small></div>
+          <div class="sbox fact"><b>gold.kpi_campaign_attribution</b><small>campaign + first/last/linear/criteo touches, attributed conversions, total_cost</small></div>
+          <div class="sbox fact"><b>gold.kpi_touchpoint_funnel</b><small>touch_bucket, recency_bucket, placement_group &mdash; impressions, conversions, cost</small></div>
+          <div class="sbox ml"><b>gold.ml_*</b><small>threshold_curve, feature_importance, campaign_recommendations (predicted CVR, expected CPA/ROAS, action)</small></div>
+        </div>
+        <div class="note">
+          <strong>Metric rule:</strong> rates are computed as <code>SUM(numerator) / SUM(denominator)</code> (e.g. CTR = SUM(clicks)/SUM(impressions)), never as an average of pre-aggregated ratios. This keeps KPIs consistent across filters and drill-downs.
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Cloud deployment</h2>
+          <p>Presentation demo uses the cloud stack; local pipeline is kept for reproducible processing and tests.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail"><h3>Frontend</h3><p>Netlify serves static pages over HTTPS. Build injects <code>API_BASE_URL</code> into <code>assets/config.js</code>.</p></div>
+          <div class="detail"><h3>API</h3><p>AWS API Gateway (HTTP) invokes Lambda running FastAPI (Mangum). CORS allows the Netlify origin.</p></div>
+          <div class="detail"><h3>Database</h3><p>AWS RDS PostgreSQL stores Gold serving tables (<code>dim_*</code>, <code>kpi_*</code>, <code>ml_*</code>). Connection string is read from SSM Parameter Store.</p></div>
+          <div class="detail"><h3>Storage / security</h3><p>S3 holds project data/artifacts. Secrets are not in Git; IAM grants Lambda least-privilege SSM read.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>API surface</h2>
+          <p>Read-only endpoints consumed by the dashboard.</p>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead>
+              <tbody>
+                <tr><td><code>GET /api/health</code></td><td>Service and database status</td></tr>
+                <tr><td><code>GET /api/filters</code></td><td>Available vertical/channel/region/day values</td></tr>
+                <tr><td><code>GET /api/kpis/summary</code></td><td>Headline KPIs for current filters</td></tr>
+                <tr><td><code>GET /api/kpis/daily</code></td><td>Daily trend series</td></tr>
+                <tr><td><code>GET /api/attribution/channels</code></td><td>Channel-level attribution comparison</td></tr>
+                <tr><td><code>GET /api/ml/recommendations</code></td><td>Campaign bid recommendations</td></tr>
+                <tr><td><code>GET /api/quality</code></td><td>Quality audit and benchmark evidence</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Advertising Intelligence</span>
+      <span><a href="/dashboard.html">Dashboard</a> &middot; <a href="/results.html">Results</a></span>
+    </div>
+  </footer>
+</body>
+</html>

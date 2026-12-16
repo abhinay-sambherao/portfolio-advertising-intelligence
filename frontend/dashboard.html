@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard | Advertising Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/">Advertising <span>Intelligence</span></a>
+            <nav class="nav">
+        <a href="/" >Overview</a>
+        <a href="/dashboard.html" class="active">Dashboard</a>
+        <a href="/architecture.html" >Architecture</a>
+        <a href="/results.html" >Results</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-title">
+      <div class="wrap">
+        <p class="eyebrow">Live metrics</p>
+        <h1>Performance dashboard</h1>
+        <p>Metrics are aggregated from Gold tables using additive numerators/denominators (SUM/SUM). Filters apply to all charts.</p>
+      </div>
+    </div>
+
+    <section class="section" style="padding-top:32px">
+      <div class="wrap">
+        <div id="errorMsg" style="display:none;background:#fff4f2;border:1px solid #e7c9c4;color:#7a2e25;padding:12px 14px;margin-bottom:16px;font-size:14px"></div>
+
+        <div class="controls">
+          <div class="control"><label for="fVertical">Vertical</label><select id="fVertical"></select></div>
+          <div class="control"><label for="fChannel">Channel</label><select id="fChannel"></select></div>
+          <div class="control"><label for="fRegion">Region</label><select id="fRegion"></select></div>
+          <div class="control"><label>&nbsp;</label><button id="refresh" type="button">Refresh</button></div>
+          <div class="control"><label>&nbsp;</label><button id="clearFilters" type="button" class="btn-secondary">Clear filters</button></div>
+          <div class="control control-meta"><span id="lastUpdated" class="muted small"></span></div>
+        </div>
+
+        <div class="kpis">
+          <div class="card"><div class="l">Impressions</div><div class="v" id="kImps">--</div><div class="s">Filtered total</div></div>
+          <div class="card"><div class="l">Clicks / CTR</div><div class="v" id="kClicks">--</div><div class="s">CTR: <span id="kCtr">--</span></div></div>
+          <div class="card"><div class="l">Attributed conversions</div><div class="v" id="kConv">--</div><div class="s">Criteo attribution</div></div>
+          <div class="card"><div class="l">Cost / CPA</div><div class="v" id="kCost">--</div><div class="s">CPA: <span id="kCpa">--</span></div></div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <h3>Daily trend</h3>
+            <div id="trendChart" class="chart tall"></div>
+          </div>
+          <div class="panel">
+            <h3>Attribution by channel</h3>
+            <div id="channelChart" class="chart tall"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Attribution comparison</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Channel</th><th>Last-touch</th><th>Linear</th><th>Criteo attributed</th><th>Lift vs last-touch</th><th>Cost</th></tr></thead>
+              <tbody id="channelTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <h3>Recommended campaign actions (model)</h3>
+            <div id="recoChart" class="chart tall"></div>
+          </div>
+          <div class="panel">
+            <h3>Recommendation detail</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Campaign</th><th>Action</th><th>Pred. CVR</th><th>Exp. CPA</th><th>Exp. ROAS</th><th>Impressions</th></tr></thead>
+                <tbody id="recoTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>How to read this dashboard</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Metric / view</th><th>Definition</th></tr></thead>
+              <tbody>
+                <tr><td>CTR</td><td><code>SUM(clicks) / SUM(impressions)</code></td></tr>
+                <tr><td>CVR</td><td><code>SUM(attributed_conversions) / SUM(impressions)</code></td></tr>
+                <tr><td>CPA</td><td><code>SUM(total_cost) / SUM(attributed_conversions)</code></td></tr>
+                <tr><td>Attribution lift</td><td><code>(Criteo attributed - last-touch) / last-touch</code>; shows channels undervalued by last-click.</td></tr>
+                <tr><td>Recommendation</td><td>Expected value from model score, cost, and campaign baseline; used for bid priority, not automatic exclusion.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="footnote">Source: <code>gold.kpi_daily_performance</code>, <code>gold.kpi_campaign_attribution</code>, <code>gold.ml_campaign_recommendations</code>. Rates use SUM/SUM. Model: out-of-time split (days 0&ndash;20 train, 21&ndash;29 test), impression-time features only.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Advertising Intelligence</span>
+      <span><a href="/architecture.html">Architecture</a> &middot; <a href="/results.html">Results</a></span>
+    </div>
+  </footer>
+  <script src="/assets/config.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

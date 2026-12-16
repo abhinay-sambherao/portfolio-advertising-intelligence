@@ -1,0 +1,40 @@
+﻿AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Advertising Intelligence API (Lambda + HTTP API)
+
+Globals:
+  Function:
+    Timeout: 20
+    MemorySize: 512
+    Runtime: python3.11
+
+Resources:
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: app.lambda_handler.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/adintel/DATABASE_URL"
+            - Effect: Allow
+              Action:
+                - kms:Decrypt
+              Resource: "*"
+      Environment:
+        Variables:
+          DB_MODE: postgres
+          DATABASE_URL_SSM_PARAM: /adintel/DATABASE_URL
+          ALLOWED_ORIGINS: "https://bdbi-portfolio.abhiinayy.in,http://localhost:8000,http://127.0.0.1:8000"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

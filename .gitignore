@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.egg-info/
+
+# data / local artifacts
+/data/warehouse.duckdb
+/data/warehouse.duckdb.wal
+/data/silver/
+/data/gold/
+/data/quarantine/
+/data/bronze/
+
+# local tooling
+.streamlit/
+*.log
+
+# AWS SAM build artifacts
+.aws-sam/
+

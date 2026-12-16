@@ -1,0 +1,12 @@
+# Netlify config (frontend only)
+# Set API_BASE_URL in Netlify -> Site settings -> Environment variables
+# Example: https://abc123.execute-api.eu-central-1.amazonaws.com
+
+[build]
+  publish = "frontend"
+  command = "mkdir -p frontend/assets && printf \"window.API_BASE='%s';\\n\" \"${API_BASE_URL:-}\" > frontend/assets/config.js"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Static multi-page site (no SPA fallback)

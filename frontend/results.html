@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Results | Advertising Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/">Advertising <span>Intelligence</span></a>
+            <nav class="nav">
+        <a href="/" >Overview</a>
+        <a href="/dashboard.html" >Dashboard</a>
+        <a href="/architecture.html" >Architecture</a>
+        <a href="/results.html" class="active">Results</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-title">
+      <div class="wrap">
+        <p class="eyebrow">Findings</p>
+        <h1>Results and evidence</h1>
+        <p>Business decision, data quality controls, benchmark, attribution comparison, model impact, and governance.</p>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Business problem</h2>
+          <p>Digital advertising spend is hard to evaluate when impressions are high-volume and conversions are multi-touch.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Decision</h3>
+            <p>Which campaigns and impressions should receive bid priority, and where should budget be reallocated to reduce CPA while protecting conversions?</p>
+          </div>
+          <div class="detail">
+            <h3>Why it matters</h3>
+            <p>Raw logs are too large for spreadsheet BI (16.5M rows), last-click reporting hides assist channels, and naive ML can leak post-outcome signals into training.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Data and quality</h2>
+          <p>Three sources, three formats, with audited join coverage and reconciliation.</p>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <h3>Sources</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Source</th><th>Format</th><th>Role</th></tr></thead>
+                <tbody>
+                  <tr><td>Criteo Attribution dataset</td><td>TSV.GZ</td><td>16.47M impressions, 30 days, 675 campaigns (fact/log)</td></tr>
+                  <tr><td>campaign_metadata.jsonl</td><td>JSONL</td><td>Campaign context: vertical, channel, region, target CPA</td></tr>
+                  <tr><td>placement_taxonomy.csv</td><td>CSV</td><td>Placement categorization lookup</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Quality audit (live)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Check</th><th>Value</th></tr></thead>
+                <tbody id="qualityTable"><tr><td colspan="2">Loading?</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="note"><strong>Quality gate:</strong> invalid/negative-cost/negative-timestamp rows quarantined (0 in final run), dedupe by composite key, and <code>pytest</code> reconciliation enforces exact Silver?Gold totals for impressions/clicks/attributed conversions/cost.</div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Benchmark</h2>
+          <p>Same campaign aggregation over 16.5M rows; Parquet + DuckDB avoids raw scan overhead.</p>
+        </div>
+        <div class="grid2">
+          <div class="panel">
+            <h3>Query runtime</h3>
+            <div id="benchmarkChart" class="chart"></div>
+          </div>
+          <div class="panel">
+            <h3>What this shows</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Engine</th><th>Time</th></tr></thead>
+                <tbody>
+                  <tr><td>DuckDB (Parquet, full 16.5M rows)</td><td>0.317s</td></tr>
+                  <tr><td>pandas (Parquet, 4-column read)</td><td>1.184s</td></tr>
+                  <tr><td>DuckDB (raw TSV.GZ, full 16.5M rows)</td><td>12.662s</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="muted small" style="margin-top:12px">Same campaign aggregation workload. Columnar Parquet reduces scan cost and supports the Gold-serving pattern used by the dashboard.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Attribution and model impact</h2>
+          <p>Multi-touch comparison prevents last-click bias; the model uses only impression-time features.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Attribution insight</h3>
+            <p>Comparing First-Touch, Linear, Last-Touch, and Criteo-attributed conversions shows assist channels (e.g. Native Feed / Video Companion) that last-click undervalues. Metrics are computed as SUM/SUM from Gold.</p>
+          </div>
+          <div class="detail">
+            <h3>Model (no leakage)</h3>
+            <p>LightGBM, out-of-time split (days 0&ndash;20 train, 21&ndash;29 test). Features limited to information available at impression time. Result: <strong>ROC-AUC 0.8741</strong>, <strong>PR-AUC 0.2324</strong> (LogReg baseline 0.8200 / 0.1414).</p>
+          </div>
+          <div class="detail">
+            <h3>Business action</h3>
+            <p>Top-50% expected-ROAS policy captures <strong>73.49%</strong> of conversions on <strong>24.93%</strong> of spend, with <strong>-66.08% CPA</strong> and ROAS <strong>1.15x &rarr; 3.39x</strong>.</p>
+          </div>
+          <div class="detail">
+            <h3>Leakage control</h3>
+            <p>Post-outcome/context fields were excluded after audit (they inflated offline scores). The final feature set passes a decision-time availability check.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Governance and reproducibility</h2>
+          <p>Privacy, fairness limits, and runnable evidence.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Privacy (GDPR-aware)</h3>
+            <p>Dataset is anonymized; raw PII is not used. Pipeline keeps raw data local (not committed). Serving layer exposes aggregates/KPIs, not user-level identifiers.</p>
+          </div>
+          <div class="detail">
+            <h3>Bias / limits</h3>
+            <p>Model scores are for bid prioritization, not automated exclusion of users. Performance is monitored by segment; recommendations are reviewed with business context.</p>
+          </div>
+          <div class="detail">
+            <h3>Reproducibility</h3>
+            <p>Single command pipeline: <code>python -m src.pipeline.run</code>. Automated checks: <code>python -m pytest -v</code>. Config pinned in requirements; ADRs document key decisions.</p>
+          </div>
+          <div class="detail">
+            <h3>Live demo</h3>
+            <p>Use the <a href="/dashboard.html">Dashboard</a> for filtered KPIs, attribution, and recommendations. Use <a href="/architecture.html">Architecture</a> for the data model and API.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Stakeholder and decision</h2>
+          <p>Who uses this and what action it supports.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Primary stakeholder</h3>
+            <p>Performance Marketing / Growth Lead responsible for campaign budget allocation and bidding efficiency.</p>
+          </div>
+          <div class="detail">
+            <h3>Decision supported</h3>
+            <p>Which campaigns to scale, pause, or optimize; which channels receive assist credit; and which impressions should be prioritized for bidding based on expected value.</p>
+          </div>
+          <div class="detail">
+            <h3>Business question</h3>
+            <p>How can we reduce CPA and improve ROAS across 16.47M ad impressions when conversions are multi-touch and channel value is not evenly distributed?</p>
+          </div>
+          <div class="detail">
+            <h3>Success measures</h3>
+            <p>Lower CPA, protected conversion volume, transparent attribution, validated data quality, and reproducible pipeline/test evidence.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>End-to-end workflow</h2>
+          <p>From raw ad logs to a business decision.</p>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Step</th><th>What happens</th><th>Output</th></tr></thead>
+              <tbody>
+                <tr><td>1. Ingest</td><td>Load Criteo impressions (TSV.GZ), campaign metadata (JSONL), and placement taxonomy (CSV).</td><td>Bronze raw sources</td></tr>
+                <tr><td>2. Validate</td><td>Apply schema checks, quarantine invalid rows, dedupe composite keys, audit join coverage.</td><td>Silver clean data + quality report</td></tr>
+                <tr><td>3. Model</td><td>Build star schema and Gold KPI marts; compute multi-touch attribution; train/evaluate bidding model.</td><td>Gold tables + ML outputs</td></tr>
+                <tr><td>4. Serve</td><td>Load Gold tables to PostgreSQL (RDS) and expose read-only metrics through FastAPI on Lambda/API Gateway.</td><td>Cloud API</td></tr>
+                <tr><td>5. Decide</td><td>Use dashboard filters to review KPIs, attribution lift, and recommendations by campaign/channel.</td><td>Budget/bid action</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-header">
+          <h2>Limitations and next steps</h2>
+          <p>Transparent scope for the current release.</p>
+        </div>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Limitations</h3>
+            <p>Campaign metadata/taxonomy are deterministic demo mappings; Criteo data is historical/anonymized; value/ROAS uses an assumed conversion value; dashboard shows aggregated serving data, not real-time bidding.</p>
+          </div>
+          <div class="detail">
+            <h3>Lessons learned</h3>
+            <p>Data quality and metric definitions (SUM/SUM, grain, leakage checks) must be fixed before modeling. A clear medallion split made cloud serving and debugging straightforward.</p>
+          </div>
+          <div class="detail">
+            <h3>Next steps</h3>
+            <p>Add scheduled ETL/refresh, store pipeline run metadata in DB, private VPC networking, authentication, monitoring/alerts, and incremental data loads.</p>
+          </div>
+          <div class="detail">
+            <h3>Production controls</h3>
+            <p>CI/CD tests on every change, schema migrations, data-freshness SLO, model drift monitoring, and role-based access for business users.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span>Advertising Intelligence</span>
+      <span><a href="/dashboard.html">Dashboard</a> &middot; <a href="/architecture.html">Architecture</a></span>
+    </div>
+  </footer>
+  <script src="/assets/config.js"></script>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
